@@ -4541,7 +4541,7 @@ const BY={},QT={},EX={};
 D.forEach((t,i)=>{t.i=i+1;BY[t.k]=t;t.q.forEach((q,j)=>{q.id=t.k+':'+j;QT[q.id]=t});t.ex.forEach((e,j)=>{e.id=t.k+'-'+j;EX[e.id]={e,t}})});
 const SHORT={unicell:'Uni- & multicellular',plants:'Plants & reproduction',muscles:'Muscles & breathing',resp:'Breathing & respiration',forces:'Forces & motion',digest:'Digestion & nutrients',ph:'pH & indicators',magnets:'Electro­magnets & magnetism',skills:'Working scientifically'};
 const DISC={b:'Biology',c:'Chemistry',p:'Physics',s:'Skills'};
-const VERSION='1.1.4';
+const VERSION='1.1.5';
 const KEY='y9sci-v1';
 let P={q:{},f:{},x:{},dr:{},b:0,n:0,lp:0,fu:0,bc:{},car:'y9',cu:['y9']};
 // what the browser does with saved progress: '' works, otherwise the error name. shown on the home page.
@@ -4805,7 +4805,6 @@ function driveView(){
     <p class="mute" id="drmsg" style="margin-top:14px"></p>
     ${CARS.length?`<h2 style="margin:30px 0 8px">Garage</h2>
     <p>Better cars unlock as more questions are mastered (right the last time they were answered). ${m} mastered so far.${next?` The ${esc(next.name)} unlocks at ${next.unlock}.`:' Every car is unlocked.'} Each car keeps its own best lap and ghost.</p>
-    ${P.rs||P.cu.includes('f40')?'':`<div class="row" style="margin:0 0 14px"><button class="btn hl" data-act="restore">Restore cars up to the Ferrari F40, plus 5 laps</button><span class="mute">For progress lost before the page moved. Works once.</span></div>`}
     <div class="cars">${CARS.map(c=>carCard(c,m)).join('')}</div>
     <p class="credits" id="credits"></p>`:''}
     <h2 style="margin:30px 0 12px">Controls</h2>
@@ -4923,8 +4922,6 @@ document.addEventListener('click',e=>{
   else if(a==='ai')aiMark(b.dataset.x,b);
   else if(a==='drive')startDrive();
   else if(a==='car'){P.car=b.dataset.car;save();driveView()}
-  // one-off: progress kept on the claude.ai artifact never survived a reload on his phone, so give back the cars he had reached
-  else if(a==='restore'){if(P.rs)return;P.rs=1;CARS.slice(0,CARS.findIndex(c=>c.id==='f40')+1).forEach(c=>{if(!P.cu.includes(c.id))P.cu.push(c.id)});P.lp=Math.min(LAP_MAX,P.lp+5);save();toast('Cars restored up to the Ferrari F40. 5 laps added.');driveView()}
 });
 document.addEventListener('submit',e=>{
   e.preventDefault();if(!Q||Q.answered)return;
