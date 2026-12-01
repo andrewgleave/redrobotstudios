@@ -4900,8 +4900,8 @@ const answerText=q=>q.type==='choice'?q.answer:q.type==='word'?q.accept[0]:q.typ
 const tierText=t=>t.hi?'Higher tier only':'Foundation and Higher';
 const quizMix=(title,topics,n,ok)=>{const go=()=>startQuiz(title,spread(topics.filter(t=>t.live.length),n,ok),{again:go});go()};
 const paperText=t=>t.papers.length===2?'Calculator and non-calculator papers':t.papers[0]==='calc'?'Calculator papers':'Non-calculator papers';
-/* Claude help: the artifact's sample capability inside claude.ai, or the RRS site's /api/claude route, which holds the API key */
-const API='/api/claude';
+/* AI tutor: the artifact's sample capability inside claude.ai, or the RRS site's /api/tutor route, which holds the OpenAI key */
+const API='/api/tutor';
 function routeSample(){
   const ask=async(turns,onText)=>{
     const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:turns})});
@@ -4922,7 +4922,7 @@ let sample=null;
   if(sample)document.body.classList.add('ai');
 }catch(e){sample=null}})();
 const RULES='Rules: British spelling. Plain text only: no LaTeX, no markdown headings, no tables. Write maths with Unicode (x², √, π, ×, ÷, −). Put each step on its own line. No emojis, no praise, no pep talk.';
-function aiError(e){const c=e&&e.code;if(c==='not_granted'){document.body.classList.remove('ai');sample=null;return 'Claude isn’t allowed on this page, so this help is switched off.'}return c==='rate_limited'?'Too many requests just now. Try again in a minute.':'That didn’t work this time. Try again in a moment.'}
+function aiError(e){const c=e&&e.code;if(c==='not_granted'){document.body.classList.remove('ai');sample=null;return 'The AI tutor isn’t allowed on this page, so this help is switched off.'}return c==='no_credit'?'The AI tutor has run out of credit. Ask a parent to top it up.':c==='rate_limited'?'Too many requests just now. Try again in a minute.':'That didn’t work this time. Try again in a moment.'}
 
 function renderTop(){
   $('#pts').innerHTML=`<b>${num(P.pts)}</b><span>points</span><small>Higher questions score double${P.ph?` · ${num(P.ph)} from Higher`:''}</small>`;
@@ -4955,7 +4955,7 @@ function homeView(){
       <ol class="steps">
         <li><b>Find the gaps.</b> Do a mixed quiz. Cells fill up as questions are answered correctly, so the empty ones show where to start.</li>
         <li><b>One cell at a time.</b> Start with where it’s used in real life, then read the notes, step through the worked examples and quiz until the cell is at least three-quarters full.</li>
-        <li><b>Wrong answers are the useful ones.</b> Read the working and the other way of seeing it. If it still doesn’t make sense, open a worked example or ask Claude to explain it differently.</li>
+        <li><b>Wrong answers are the useful ones.</b> Read the working and the other way of seeing it. If it still doesn’t make sense, open a worked example or ask the AI tutor to explain it differently.</li>
         <li><b>Higher questions score double.</b> Foundation and Higher are mixed together. Higher content that is normally taught in Years 10 and 11 is switched off, and its cells are marked “Not yet”. Their notes can still be read.</li>
         <li><b>One exam question a day.</b> Write out the full working before opening the mark scheme. Method marks are given for working even when the answer is wrong.</li>
       </ol>
@@ -5015,7 +5015,7 @@ function renderTab(){
       <h3>Where it turns up</h3>
       <dl class="uses">${r.uses.map(u=>`<dt>${esc(u.where)}</dt><dd>${fmt(u.text)}</dd>`).join('')}</dl>
       <p class="plain"><b>Picture it.</b> ${fmt(r.picture)}</p>
-      <div class="row">${read?'<button class="btn pri" data-act="tab" data-tab="notes">Read the notes →</button>':'<button class="btn pri" data-act="readreal">Done: open the notes →</button>'}<button class="btn ai-only" data-act="more">Another example with Claude</button></div>
+      <div class="row">${read?'<button class="btn pri" data-act="tab" data-tab="notes">Read the notes →</button>':'<button class="btn pri" data-act="readreal">Done: open the notes →</button>'}<button class="btn ai-only" data-act="more">Another example from the AI tutor</button></div>
       <div id="moreout"></div>
     </div>`;
   }else if(cur.tab==='notes'){
@@ -5027,7 +5027,7 @@ function renderTab(){
       ${t.formulae&&t.formulae.length?`<div class="box"><h3>Formulae</h3>${t.formulae.map(f=>`<p class="eq"><b>${fmt(f.formula)}</b>${f.note?`<span>${fmt(f.note)}</span>`:''}</p>`).join('')}</div>`:''}
       <div class="box traps"><h3>Exam traps</h3><ul>${t.traps.map(x=>`<li>${fmt(x)}</li>`).join('')}</ul></div>
       <div class="box"><h3>Then test yourself</h3><div class="row"><button class="btn" data-act="tab" data-tab="examples">Worked examples</button><button class="btn pri" data-act="tq" data-n="10">10-question quiz</button></div></div>
-      <div class="box askbox ai-only"><h3>Ask Claude</h3><p class="mute" style="font-size:15px">Stuck on something in these notes? Ask about it.</p><label class="sr" for="askq">Question for Claude</label><textarea id="askq" placeholder="e.g. Why do you flip the inequality sign when dividing by a negative?"></textarea><button class="btn pri" data-act="ask">Ask</button><div id="askout"></div></div>
+      <div class="box askbox ai-only"><h3>Ask the AI tutor</h3><p class="mute" style="font-size:15px">Stuck on something in these notes? Ask about it.</p><label class="sr" for="askq">Question for the AI tutor</label><textarea id="askq" placeholder="e.g. Why do you flip the inequality sign when dividing by a negative?"></textarea><button class="btn pri" data-act="ask">Ask</button><div id="askout"></div></div>
       <div class="box"><h3>KS3 curriculum</h3>${ks.length?`<ul class="kslist">${ks.map(s=>`<li><b>${s.id}</b>${esc(s.text)}</li>`).join('')}</ul>`:'<p class="mute" style="margin:0;font-size:15px">Beyond KS3. This is GCSE content, usually taught in Years 10 and 11.</p>'}</div>
     </aside></div>`;
   }else if(cur.tab==='examples'){
@@ -5103,7 +5103,7 @@ function exCard(e,t,showTopic){
     <p class="q">${fmt(e.question)}</p>
     <label class="sr" for="ta-${id}">Working and answer</label>
     <textarea id="ta-${id}" data-x="${id}" placeholder="Write out the working and the answer before looking at the mark scheme.">${esc(P.dr[id]||'')}</textarea>
-    <div class="row"><button class="btn pri" data-act="ms" data-x="${id}">Show mark scheme</button><button class="btn ai-only" data-act="mark" data-x="${id}">Mark it with Claude</button></div>
+    <div class="row"><button class="btn pri" data-act="ms" data-x="${id}">Show mark scheme</button><button class="btn ai-only" data-act="mark" data-x="${id}">Mark it with the AI tutor</button></div>
     <div class="aibox" id="ai-${id}" hidden></div>
     <div class="msbox" id="ms-${id}" hidden>
       <p class="mute" style="font-size:15px">Tick each point the working shows. M is a method mark, A is for an accurate answer (it needs the method mark before it), B stands alone.</p>
@@ -5116,15 +5116,15 @@ function exCard(e,t,showTopic){
 async function aiMark(id,btn){
   const {e}=EX[id],ans=(document.getElementById('ta-'+id).value||'').trim(),box=document.getElementById('ai-'+id);
   box.hidden=false;
-  if(ans.length<3){box.textContent='Write the working and answer first. Claude can only mark what’s written.';return}
-  if(!sample){box.textContent='Marking by Claude isn’t available here. Use the mark scheme instead.';return}
+  if(ans.length<3){box.textContent='Write the working and answer first. The AI tutor can only mark what’s written.';return}
+  if(!sample){box.textContent='AI marking isn’t available here. Use the mark scheme instead.';return}
   btn.disabled=true;box.textContent='Marking…';
   const prompt=`You are an experienced GCSE maths examiner in England, marking a Year 9 student's answer.\n\nQuestion (${e.marks} marks): ${plain(e.question)}\n\nMark scheme. M marks are for a correct method, A marks for an accurate answer and depend on the M mark before them, B marks stand alone. Award a point when the working clearly shows it. Accept equivalent methods and equivalent forms of the answer. A correct final answer with no working earns full marks unless the question asks for working.\n${e.markScheme.map((p,i)=>(i+1)+'. '+plain(p)).join('\n')}\n\nStudent's working and answer:\n"""${ans}"""\n\nReply with JSON only: {"score": <integer 0-${e.marks}>, "credited": [<numbers of the mark scheme points earned>], "feedback": "<two short sentences to the student: what earned marks, and the one step to add or fix for full marks. Plain and direct, no praise words, maths written with Unicode, no LaTeX.>"}`;
   try{
     const j=await sample.json(prompt,{modelTier:'default'});
     const sc=Math.max(0,Math.min(e.marks,parseInt(j.score,10)||0));
     const got=new Set((Array.isArray(j.credited)?j.credited:[]).map(n=>parseInt(n,10)-1));
-    box.innerHTML=`<p class="aiscore">${sc} / ${e.marks}</p><p class="aifb"></p><ul>${e.markScheme.map((p,i)=>`<li class="${got.has(i)?'got':''}">${got.has(i)?'✓ ':'· '}${fmt(p)}</li>`).join('')}</ul><p class="mute" style="font-size:13px;margin:8px 0 0">Marked by Claude against the mark scheme. A teacher may mark a little differently.</p>`;
+    box.innerHTML=`<p class="aiscore">${sc} / ${e.marks}</p><p class="aifb"></p><ul>${e.markScheme.map((p,i)=>`<li class="${got.has(i)?'got':''}">${got.has(i)?'✓ ':'· '}${fmt(p)}</li>`).join('')}</ul><p class="mute" style="font-size:13px;margin:8px 0 0">Marked by the AI tutor against the mark scheme. A teacher may mark a little differently.</p>`;
     box.querySelector('.aifb').textContent=String(j.feedback||'');
     P.x[id]=sc;save();
   }catch(err){box.textContent=aiError(err)}
@@ -5141,7 +5141,7 @@ function randomExam(){
   </div></section>`;
 }
 
-/* Claude explanations: a streamed answer in a box, with follow-up questions kept as turns */
+/* AI explanations: a streamed answer in a box, with follow-up questions kept as turns */
 async function aiStream(box,turns){
   const out=box.querySelector('.aitext'),btns=box.querySelectorAll('button');
   btns.forEach(b=>b.disabled=true);out.textContent='Thinking…';
@@ -5157,14 +5157,14 @@ function explainWrong(){
   const opts=q.type==='choice'?`\nOptions: ${[q.answer,...q.wrong].map(plain).join(' | ')}`:'';
   const given=q.type==='choice'?it.opts[r.given]:r.given;
   const prompt=`You are a patient maths tutor for a 13–14-year-old in Year 9 in England, revising GCSE maths.\n\nTopic: ${t.name}\nQuestion: ${plain(q.question)}${opts}\nCorrect answer: ${plain(answerText(q))}\nTheir answer: ${r.ok?'(they got it right but want it explained)':plain(given)}\nWorked solution from the revision site: ${plain(q.explain)}\n\nExplain this so it clicks. ${r.ok?'':'First say in one or two sentences what their answer suggests they did, if it can be told (for example adding instead of multiplying); skip that if it cannot. '}Then explain the method a different way from the worked solution, step by step, starting with smaller or friendlier numbers if that helps. Finish with one similar question to try, and its answer on the final line starting "Answer:".\n\nUnder 180 words. ${RULES}`;
-  const box=$('#help');box.innerHTML=aiBox('Claude explains');
+  const box=$('#help');box.innerHTML=aiBox('AI tutor');
   Q.chat=[{role:'user',content:prompt}];
   aiStream(box.firstElementChild,Q.chat);
 }
 function moreReal(){
   const t=cur.t,r=t.real,out=$('#moreout');
   const given=r.uses.map(u=>u.where+': '+u.text).join('\n');
-  out.innerHTML=aiBox('Claude');
+  out.innerHTML=aiBox('AI tutor');
   cur.chat=[{role:'user',content:`You are a maths tutor for a 13–14-year-old in Year 9 in England, revising GCSE maths. He likes motorbike racing and video games. He finds it hard to see what maths is for.\n\nTopic: ${t.name}\nReal-world examples he has already read:\n${plain(given)}\n\nGive one more real situation where this topic is used, different from those. Set it in motorbikes, racing or video games if a true example fits; otherwise use any real job or everyday task. Work it through with real, believable numbers, one step per line, and end with one sentence saying which part of the topic it used. Don't invent facts about real people, teams or games. Under 120 words. ${RULES}`}];
   aiStream(out.firstElementChild,cur.chat);
 }
@@ -5172,7 +5172,7 @@ function askTopic(){
   const t=cur.t,q=$('#askq').value.trim(),out=$('#askout');
   if(!q){$('#askq').focus();return}
   const notes=t.notes.map(n=>n.heading+': '+n.points.join(' ')).join('\n');
-  out.innerHTML=aiBox('Claude');
+  out.innerHTML=aiBox('AI tutor');
   cur.chat=[{role:'user',content:`You are a patient maths tutor for a 13–14-year-old in Year 9 in England, revising GCSE maths. They are reading the revision notes for "${t.name}":\n${plain(notes)}\n\nTheir question: ${q}\n\nAnswer it directly, with a short worked example if that helps. If the question isn't about maths, say this box is for questions about the topic. Under 180 words. ${RULES}`}];
   aiStream(out.firstElementChild,cur.chat);
 }
@@ -5288,7 +5288,7 @@ function answer(ok,given,btnEl){
     ${!ok&&q.type!=='choice'?`<p><b>Answer: ${fmt(answerText(q))}</b></p>`:''}
     <p>${fmt(q.explain)}</p>
     ${q.alt?(ok?`<details><summary>Another way to see it</summary><div class="alt"><p>${fmt(q.alt)}</p></div></details>`:`<div class="alt"><h4>Another way to see it</h4><p>${fmt(q.alt)}</p></div>`):''}
-    <div class="row"><button class="btn pri" data-act="next" id="nextb">${last?'See results':'Next question'} →</button>${t.examples.length?`<button class="btn" data-act="qex">Show a worked example</button>`:''}<button class="btn ai-only" data-act="explain">${ok?'Explain it with Claude':'Explain it differently with Claude'}</button></div>
+    <div class="row"><button class="btn pri" data-act="next" id="nextb">${last?'See results':'Next question'} →</button>${t.examples.length?`<button class="btn" data-act="qex">Show a worked example</button>`:''}<button class="btn ai-only" data-act="explain">${ok?'Explain it with the AI tutor':'Explain it differently with the AI tutor'}</button></div>
     <div class="helpbox" id="help"></div>`;
   const st=$('.streak');if(st)st.textContent=Q.streak>=3?`${Q.streak} in a row`:'';
   $('#nextb').focus({preventScroll:true});

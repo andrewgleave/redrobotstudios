@@ -1,9 +1,10 @@
-import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 
-// Claude help for the Year 9 revision pages in public/. The API key stays here, in ANTHROPIC_API_KEY.
+// AI help for the Year 9 revision pages in public/. The key stays here, in OPENAI_API_KEY.
 // GET says whether a key is set. POST takes {messages} and streams the reply as plain text.
 
-const client = new Anthropic();
+const client = new OpenAI();
+const MODEL = "gpt-6.1-sol";
 const MAX_TURNS = 24;
 const MAX_CHARS = 40000;
 
@@ -25,40 +26,42 @@ function validMessages(messages) {
 }
 
 export default async function handler(req, res) {
-  if (req.method === "GET") return res.json({ ok: Boolean(process.env.ANTHROPIC_API_KEY) });
+  if (req.method === "GET") return res.json({ ok: Boolean(process.env.OPENAI_API_KEY) });
   if (req.method !== "POST") return res.status(405).end();
   if (!sameSite(req)) return res.status(403).json({ code: "forbidden" });
 
   const messages = req.body && req.body.messages;
   if (!validMessages(messages)) return res.status(400).json({ code: "bad_request" });
 
-  const stream = client.beta.messages.stream({
-    model: "claude-opus-5-5",
-    max_tokens: 8000,
-    output_config: { effort: "medium" },
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
-    messages,
-  });
-
   // headers wait for the first text, so an error before it can still send a status
   let started = false;
-  stream.on("text", (text) => {
-    if (!started) {
-      res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
-      started = true;
-    }
-    res.write(text);
-  });
-
   try {
-    const message = await stream.finalMessage();
+    const stream = await client.responses.create({
+      model: MODEL,
+      input: messages,
+      reasoning: { effort: "medium" },
+      max_output_tokens: 8000,
+      stream: true,
+    });
+    for await (const event of stream) {
+      if (event.type === "response.output_text.delta") {
+        if (!started) {
+          res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" });
+          started = true;
+        }
+        res.write(event.delta);
+      } else if (event.type === "error" || event.type === "response.failed") {
+        throw new Error(event.message || "response failed");
+      }
+    }
     if (started) return res.end();
-    res.status(502).json({ code: message.stop_reason === "refusal" ? "refused" : "empty" });
+    res.status(502).json({ code: "empty" });
   } catch (error) {
     if (started) return res.end();
-    if (error instanceof Anthropic.RateLimitError) return res.status(429).json({ code: "rate_limited" });
-    console.error("claude route:", error);
+    // an account out of credit also answers 429, with this code
+    if (error.code === "insufficient_quota") return res.status(402).json({ code: "no_credit" });
+    if (error instanceof OpenAI.RateLimitError) return res.status(429).json({ code: "rate_limited" });
+    console.error("tutor route:", error);
     res.status(502).json({ code: "failed" });
   }
 }
