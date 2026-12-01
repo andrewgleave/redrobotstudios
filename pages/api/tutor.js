@@ -36,8 +36,7 @@ Scope
 - The reader is a child, so keep every example suitable for a child.`;
 const MAX_TURNS = 24;
 const MAX_CHARS = 40000;
-
-export const config = { maxDuration: 60 };
+const CUT_OFF = "\n\n(The reply was cut off. Try again.)";
 
 // the pages call this from the same site; anything else is refused
 function sameSite(req) {
@@ -86,12 +85,14 @@ export default async function handler(req, res) {
         res.write(event.delta);
       } else if (event.type === "error" || event.type === "response.failed") {
         throw new Error(event.message || "response failed");
+      } else if (event.type === "response.incomplete" && started) {
+        res.write(CUT_OFF);
       }
     }
     if (started) return res.end();
     res.status(502).json({ code: "empty" });
   } catch (error) {
-    if (started) return res.end();
+    if (started) return res.end(CUT_OFF);
     // an account out of credit also answers 429, with this code
     if (error.code === "insufficient_quota") return res.status(402).json({ code: "no_credit" });
     if (error instanceof OpenAI.RateLimitError) return res.status(429).json({ code: "rate_limited" });
