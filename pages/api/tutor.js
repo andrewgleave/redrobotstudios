@@ -3,7 +3,6 @@ import OpenAI from "openai";
 // AI help for the Year 9 revision pages in public/. The key stays here, in OPENAI_API_KEY.
 // GET says whether a key is set. POST takes {messages} and streams the reply as plain text.
 
-const client = new OpenAI();
 const MODEL = "gpt-6.1-sol";
 const MAX_TURNS = 24;
 const MAX_CHARS = 40000;
@@ -32,6 +31,10 @@ export default async function handler(req, res) {
 
   const messages = req.body && req.body.messages;
   if (!validMessages(messages)) return res.status(400).json({ code: "bad_request" });
+
+  // built per request: the constructor throws when OPENAI_API_KEY is missing
+  if (!process.env.OPENAI_API_KEY) return res.status(503).json({ code: "no_key" });
+  const client = new OpenAI();
 
   // headers wait for the first text, so an error before it can still send a status
   let started = false;
