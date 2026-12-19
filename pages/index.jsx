@@ -246,7 +246,7 @@ const FunAndPrototypes = [
     keywords: ["Swift", "RoomPlan", "RealityKit", "SAM 3", "CoreAI"],
     details: [
       "Architecturalise scans each room and stitches them together while capturing photos. It uses a SAM 3 on-device model via CoreAI to identify, capture and place switches, sockets and radiators, and traces pipes and cables along the walls.",
-      "The app assembles the rooms into a flat floor plan projection for each storey with measurements as well as a full 3D rendering of the full environment.",
+      "The app assembles the rooms into a flat floor plan projection for each storey with measurements as well as a full 3D rendering of the environment.",
     ],
   },
   // {
