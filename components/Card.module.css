@@ -1,0 +1,274 @@
+.cell {
+  display: flex;
+  flex-direction: column;
+}
+
+.card {
+  /* SwiftUI's .bouncy, Spring(duration: 0.5, bounce: 0.3), sampled over the 0.8s it takes to settle.
+     it overshoots by about 4.6% at 0.35s. */
+  --spring: linear(0, 0.028, 0.0992, 0.197, 0.3084, 0.4233, 0.5347, 0.6377, 0.7293, 0.8081, 0.8737, 0.9265, 0.9676, 0.9982, 1.0198, 1.0339, 1.0421, 1.0456, 1.0457, 1.0433, 1.0393, 1.0344, 1.0292, 1.0239, 1.019, 1.0145, 1.0106, 1.0073, 1.0045, 1.0024, 1.0007, 0.9995, 0.9987, 0.9982, 0.998, 0.9979, 0.9979, 0.9981, 0.9983, 0.9985, 1);
+  --duration: 800ms;
+  --fade: 220ms;
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 12px;
+  color: #0f172a;
+  background: #f8fafc;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  outline: none;
+}
+
+.card:not([data-phase="grid"]) {
+  position: fixed;
+  z-index: 51;
+}
+
+.card:is([data-phase="expanding"], [data-phase="expanded"], [data-phase="collapsing"]) {
+  transition-property: top, left, width, height, border-radius, box-shadow, background-color;
+  transition-duration: var(--duration);
+  transition-timing-function: var(--spring);
+}
+
+.card:is([data-phase="expanding"], [data-phase="expanded"]) {
+  border-radius: 28px;
+  background: #fff;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.06),
+    0 24px 64px rgb(0 0 0 / 0.22);
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(0 0 0 / 0.2);
+  backdrop-filter: blur(16px) saturate(1.4);
+  transition: opacity 400ms ease;
+}
+
+@starting-style {
+  .backdrop {
+    opacity: 0;
+  }
+}
+
+.backdrop[data-phase="collapsing"] {
+  opacity: 0;
+}
+
+/* the bezel: padding grows from nothing in the grid to the modal's inset */
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.card:is([data-phase="expanding"], [data-phase="expanded"], [data-phase="collapsing"]) .body {
+  transition: padding var(--duration) var(--spring);
+}
+
+.card:is([data-phase="expanding"], [data-phase="expanded"]) .body {
+  padding: 64px var(--bezel) 32px;
+}
+
+.card[data-phase="expanded"] .body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* holds the media and controls laid over it, such as page dots, which cannot go inside its button */
+.mediaFrame {
+  position: relative;
+}
+
+/* above the text, which slides up underneath it. the fallback colour hides text behind a transparent image. */
+.media {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  aspect-ratio: 11 / 9;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background-color: #f8fafc;
+  cursor: pointer;
+}
+
+.mediaContent {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+/* out of the grid, the content keeps its expanded size and only its scale animates. the media box's width follows
+   the same spring, so the scaled content matches the box on every frame, overshoot included. */
+.card:not([data-phase="grid"]) .mediaContent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--media-width);
+  height: auto;
+  aspect-ratio: 11 / 9;
+  transform: scale(var(--media-from));
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.card:is([data-phase="expanding"], [data-phase="expanded"]) .mediaContent {
+  transform: none;
+}
+
+.card:is([data-phase="expanding"], [data-phase="expanded"], [data-phase="collapsing"]) .mediaContent {
+  transition: transform var(--duration) var(--spring);
+}
+
+.media:focus-visible {
+  outline-offset: -4px;
+}
+
+.card:not([data-phase="grid"]) .media {
+  cursor: default;
+}
+
+.card:is([data-phase="expanding"], [data-phase="expanded"], [data-phase="collapsing"]) .media {
+  transition: border-radius var(--duration) var(--spring);
+}
+
+.card:is([data-phase="expanding"], [data-phase="expanded"]) .media {
+  border-radius: 16px;
+}
+
+/* summary and detail share one cell and move as one column, like a scroll view: the summary rises under the image
+   by its own height (--shift, measured on expand) while the detail rises the same distance from just below it.
+   each fades as it goes, over the first half of the move. closing runs it backwards. */
+/* minmax(0, 1fr) stops the summary's pinned width from sizing the column, so the detail fits the card */
+.text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* their own layers while moving, so the slide is drawn at fractions of a pixel instead of snapping to whole ones */
+.card:not([data-phase="grid"]) :is(.summary, .detail) {
+  will-change: transform, opacity;
+}
+
+.summary,
+.detail {
+  grid-area: 1 / 1;
+  transition:
+    transform var(--duration) var(--spring),
+    opacity calc(var(--duration) / 2) ease;
+}
+
+/* the text sits further in than the image's bezel, and clear of the card's rounded bottom when scrolled to the end */
+.detail {
+  padding: 0 16px 32px;
+}
+
+/* cleanup returns the card to the grid one render before React removes the detail.
+   without this the cell would size to the detail for that frame and push the page below it down. */
+.card[data-phase="grid"] .detail {
+  display: none;
+}
+
+.card:is([data-phase="expanding"], [data-phase="expanded"]) .summary {
+  transform: translateY(calc(-1 * var(--shift)));
+  opacity: 0;
+  pointer-events: none;
+  /* hidden from assistive tech and clicks once it is under the image */
+  visibility: hidden;
+  transition:
+    transform var(--duration) var(--spring),
+    opacity calc(var(--duration) / 2) ease,
+    visibility 0s linear var(--duration);
+}
+
+@starting-style {
+  .detail {
+    transform: translateY(var(--shift));
+    opacity: 0;
+  }
+}
+
+.card[data-phase="collapsing"] .detail {
+  transform: translateY(var(--shift));
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* the header fades in as the card lands */
+.header {
+  transition: opacity var(--fade) ease 300ms;
+}
+
+@starting-style {
+  .header {
+    opacity: 0;
+  }
+}
+
+.card:is([data-phase="grid"], [data-phase="lifting"], [data-phase="collapsing"]) .header {
+  opacity: 0;
+  pointer-events: none;
+  transition-delay: 0s;
+}
+
+.header {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 64px;
+  padding: 0 12px;
+  background: linear-gradient(#fff 75%, rgb(255 255 255 / 0));
+}
+
+.title {
+  grid-column: 2;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.43px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #000;
+  background: rgb(120 120 128 / 0.12);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: rgb(120 120 128 / 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .body,
+  .media,
+  .mediaContent,
+  .summary,
+  .detail {
+    transition-duration: 0s !important;
+  }
+}

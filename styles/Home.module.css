@@ -1,0 +1,51 @@
+.meadow {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: url(/kappy/pixel/assets/meadow-DtIFiXhz.png) 35% center / cover;
+  image-rendering: pixelated;
+}
+
+.meadow::before,
+.meadow::after {
+  content: "";
+  position: absolute;
+  background-size: 800% 800%;
+  aspect-ratio: 1;
+}
+
+.meadow::before {
+  width: 47%;
+  left: 13%;
+  bottom: 10%;
+  background-image: url(/kappy/pixel/assets/yuzu-AXlJoM3x.png);
+}
+
+.meadow::after {
+  width: 32%;
+  right: 13%;
+  bottom: 8%;
+  background-image: url(/kappy/pixel/assets/baby-CDX6_zk6.png);
+  background-position: 0 100%;
+  transform: scaleX(-1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  a:is(:hover, :focus-visible) .meadow::before {
+    animation: idle 1.6s steps(8, jump-none) 2;
+  }
+
+  .meadow::after {
+    transition: background-position 0.45s steps(7);
+  }
+
+  a:is(:hover, :focus-visible) .meadow::after {
+    background-position: 100% 100%;
+  }
+}
+
+@keyframes idle {
+  to {
+    background-position: 100% 0;
+  }
+}

@@ -1,8 +1,13 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" source(none);
+@source "../pages";
+@source "../components";
+@plugin "@tailwindcss/typography";
+
+@theme {
+  --font-sans: "SF Pro Text", "SF Pro Icons", "Helvetica Neue", sans-serif;
+}
 
 .subgrid {
-    grid-template-columns: subgrid;
-    grid-template-rows: subgrid;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
 }
